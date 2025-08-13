@@ -53,6 +53,8 @@ agent.invoke() may return -
 * AgentAction - when the task given is not completed. more steps needed to get answer
 * AgentFinish - when the task is completed and the agent has an answer
 
+agent.invoke() will be called till you receive AgentFinish
+
 NOTE-
 * LLM does not understand langchain classes.
 * Convert langchain classes into text representation before invoking.
