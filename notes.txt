@@ -1,0 +1,58 @@
+026 -----
+ReAct agents can be implemented locally also
+Currently we are using create_react_agent a langchain native method
+
+ReAct agent overveiw -
+Loop keeps running, until the answer is achieved
+In every iteration, agent can decide what to use. If another tool is required,
+or the same tool should be executed again, etc.
+
+Query
+  |
+Agent --LLM Call--> Thought --Praising--> Tool --Tool Execution--> Output --OK--> Answer
+  ^                                                                  |
+  |                                                                (NOTOK)
+  |------------------------------------------------------------------+
+
+027 -----
+@tool decorator can be used to declare a method as a tool
+Used by the reasoning engine of the tool
+When a method is declared a tool, it will give warning when called normally.
+To invoke a tool as a method, use func.invoke({"text": "hello"}) instead of func(text="hello")
+
+030 -----
+Langchain Expression Language - LCEL
+
+Input - Component - Output
+Dictionary - Prompt - PromptValue
+String - Retriever - List of Documents
+String, List of chat messages or PromptValue - LLM/Model - String
+String, Dict based on tool - Tool - Depends
+Output of LLM - OutputParser - Depends
+Eg -> {} | prompt | LLM | OutputParser
+
+031 -----
+A prompt for a ReAct agent needs these values -
+* tools - tools available for the agent to use
+* tool_names - list of string representing the name of tools
+* input - input that will be provied to the agent, the question
+* agent_scratchpad - history of actions that agent has performed
+
+Passing these values to the agent -
+	agent = (
+		{
+			"input": lambda x: x["input"],
+			"agent_scratchpad": lambda x: format_log_to_str(x["agent_scratchpad"])
+		}
+		| prompt
+		| llm
+		| ReActSingleInputOutputParser()
+	)
+
+agent.invoke() may return -
+* AgentAction - when the task given is not completed. more steps needed to get answer
+* AgentFinish - when the task is completed and the agent has an answer
+
+NOTE-
+* LLM does not understand langchain classes.
+* Convert langchain classes into text representation before invoking.
