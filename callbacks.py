@@ -1,7 +1,9 @@
 from typing import Any
 from uuid import UUID
+
 from langchain.callbacks.base import BaseCallbackHandler
 from langchain_core.outputs import LLMResult
+
 
 class AgentCallbackHandler(BaseCallbackHandler):
 
