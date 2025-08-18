@@ -7,7 +7,9 @@ from langchain.tools.render import render_text_description
 from langchain_openai import ChatOpenAI
 from langchain.schema import AgentAction, AgentFinish
 from langchain.tools import BaseTool
+import callbacks
 from format_log_to_str import format_log_to_str
+from callbacks import AgentCallbackHandler
 
 load_dotenv()
 
@@ -65,7 +67,7 @@ if __name__ == '__main__':
 	prompt = PromptTemplate.from_template(template=template).partial(tools=render_text_description(tools), tool_names=", ".join([t.name for t in tools]))
 
 	# Instantiate LLM
-	llm = ChatOpenAI(model="gpt-4o-mini", temperature=0).bind(stop=["\nObservation", "Observation", "Observation:"])
+	llm = ChatOpenAI(model="gpt-4o-mini", temperature=0, callbacks=[AgentCallbackHandler()]).bind(stop=["\nObservation", "Observation", "Observation:"])
 
 	# Keeps track of the history of agent and what has happened so far
 	# Will be passed as a agent_scratchpad value

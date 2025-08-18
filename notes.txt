@@ -58,3 +58,7 @@ agent.invoke() will be called till you receive AgentFinish
 NOTE-
 * LLM does not understand langchain classes.
 * Convert langchain classes into text representation before invoking.
+
+032 -----
+BaseCallbackHandler methods can be overridden to see the intermediate
+ steps that are performed. Such as llm start, llm end, etc
