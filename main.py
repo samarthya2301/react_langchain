@@ -7,7 +7,6 @@ from langchain.tools.render import render_text_description
 from langchain_openai import ChatOpenAI
 from langchain.schema import AgentAction, AgentFinish
 from langchain.tools import BaseTool
-import callbacks
 from format_log_to_str import format_log_to_str
 from callbacks import AgentCallbackHandler
 
@@ -84,58 +83,52 @@ if __name__ == '__main__':
 		| ReActSingleInputOutputParser()
 	)
 
-	# Here, the agent can decide which tool to use and reason its choices
-	# The dict passed in .invoke() will be parsed by the lambda placed before
-	agent_step: Union[AgentAction, AgentFinish] = agent.invoke(
-		{
-			"input": """What is the count of words in the sentence given, delimited by 3 backticks \
-				```Hello, my name is Samarthya! I am a Software Engineer```""",
-			"agent_scratchpad": intermediate_steps
-		}
-	)
-	# agent_step: Union[AgentAction, AgentFinish] = agent.invoke({
-	# 	"input": "What is the length of 'DOG' in characters?"
-	# })
+	agent_step: Union[AgentAction, AgentFinish, None] = None
+	step_count = 1
 
-	print("\n\nStep 1:\n", agent_step)
+	while not isinstance(agent_step, AgentFinish):
 
-	# If the instance is of AgentAction,
-	# we can get the tool that the agent wants to execute
-	if isinstance(agent_step, AgentAction):
+		# Here, the agent can decide which tool to use and reason its choices
+		# The dict passed in .invoke() will be parsed by the lambda placed before
 
-		tool_name = agent_step.tool
-		tool_to_use = find_tool_by_name(tools, tool_name)
-		tool_input = agent_step.tool_input
+		# This might not work, refine the prompt and try again
+		# If the scratchpad is not used, the agent will retry the whole thing,
+		#  it will go to count the words in a string. Since agent scratchpad is
+		#  passed, the agent knows what history it has performed. And instead of
+		#  counting the words again, it will lookup the scratchpad and move forward.
+		#  It may move to state that the query has now finished and the observation
+		#  is correct.
 
-		# .invoke() is used instead of .func()
-		# A mandatory parameter name, here "text" is required
-		# In prev langchain versions, @tool returned Tool instead of BaseTool
-		# So to resolve, .invoke() is called
-		observation = tool_to_use.invoke({"text": tool_input})
-		# observation = tool_to_use.func(tool_input)
+		agent_step = agent.invoke(
+			{
+				"input": """What is the count of words in the sentence given, delimited by 3 backticks \
+					```Hello, my name is Samarthya! I am a Software Engineer```""",
+				"agent_scratchpad": intermediate_steps
+			}
+		)
 
-		print(f"Observation: {observation}")
+		print(f"\n\nStep {step_count}:\n{agent_step}")
+		step_count += 1
 
-		# agent_step is AgentAction, a langchain object.
-		# LLM does not understand langchain objects.
-		# Conversion into string is needed.
-		# intermediate_steps.append((agent_step, str(observation)))
-		intermediate_steps.append((agent_step, str(observation)))
+		# If the instance is of AgentAction,
+		# we can get the tool that the agent wants to execute
+		if isinstance(agent_step, AgentAction):
 
-	# This might not work, refine the prompt and try again
-	# If the scratchpad is not used, the agent will retry the whole thing,
-	#  it will go to count the words in a string. Since agent scratchpad is
-	#  passed, the agent knows what history it has performed. And instead of
-	#  counting the words again, it will lookup the scratchpad and move forward.
-	#  It may move to state that the query has now finished and the observation
-	#  is correct.
-	agent_step: Union[AgentAction, AgentFinish] = agent.invoke(
-		{
-			"input": """What is the count of words in the sentence given, delimited by 3 backticks \
-				```Hello, my name is Samarthya! I am a Software Engineer```""",
-			"agent_scratchpad": intermediate_steps
-		}
-	)
+			tool_name = agent_step.tool
+			tool_to_use = find_tool_by_name(tools, tool_name)
+			tool_input = agent_step.tool_input
 
-	if isinstance(agent_step, AgentFinish):
-		print("\n\nStep 2:\n", agent_step)
+			# .invoke() is used instead of .func()
+			# A mandatory parameter name, here "text" is required
+			# In prev langchain versions, @tool returned Tool instead of BaseTool
+			# So to resolve, .invoke() is called
+			observation = tool_to_use.invoke({"text": tool_input})
+			# observation = tool_to_use.func(tool_input)
+
+			print(f"Observation: {observation}")
+
+			# agent_step is AgentAction, a langchain object.
+			# LLM does not understand langchain objects.
+			# Conversion into string is needed.
+			# intermediate_steps.append((agent_step, str(observation)))
+			intermediate_steps.append((agent_step, str(observation)))
